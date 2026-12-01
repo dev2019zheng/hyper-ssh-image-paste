@@ -12,3 +12,5 @@
 - Hyper Store 文档更新已通过 JavaScript、Bash 语法检查和 npm 打包预检。macOS 粘贴与上传回填沿用上面的 0.4.0 实测记录，本次未重跑。
 
 - 0.4.1 已通过 npm tarball 安装、bin 入口、zsh 配置幂等性及语法检查。本次环境无法重跑 macOS Hyper 的粘贴、上传和路径回填。
+
+- 0.4.1 已发布至 npm，并验证公开 registry 匿名安装、zsh 设置入口和 SSH 包装脚本执行权限。

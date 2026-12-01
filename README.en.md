@@ -21,7 +21,7 @@ The installer reads the Hyper app version, backs up the active `.hyper.js`, and 
 
 ## Install from npm
 
-Once the npm package is published, use these commands. The second command configures the Hyper-specific SSH wrapper for zsh login shells. Fully restart Hyper and reconnect over SSH. Existing GitHub installs can continue using the installer above to avoid registering the plugin twice.
+Run these commands to install from npm. The second command configures the Hyper-specific SSH wrapper for zsh login shells. Fully restart Hyper and reconnect over SSH. Existing GitHub installs can continue using the installer above to avoid registering the plugin twice.
 
 ```sh
 hyper install hyper-ssh-image-paste
@@ -49,7 +49,7 @@ The remote host needs `sh`, `mktemp`, and `cat`. PNGs up to 20 MiB are stored in
 
 ## Hyper Store
 
-Install from GitHub using the command above. Store listing requires publishing to npm and submitting a directory pull request for review. [Official submission guide](https://hyper.is/store/submit)
+The plugin is available from npm and GitHub. Store listing requires publishing to npm and submitting a directory pull request for review. [Official submission guide](https://hyper.is/store/submit)
 
 1. Run `npm pack --dry-run`. On a clean macOS Hyper 3.4.1 setup, verify that the packaged plugin loads, the SSH wrapper takes precedence in a zsh login shell, and images paste over SSH. The Store installation path needs zsh setup instructions. The installer above currently handles that setup.
 2. Run `npm publish --access public` with an npm account that can publish the package. Verify `hyper install hyper-ssh-image-paste` and the required zsh setup.

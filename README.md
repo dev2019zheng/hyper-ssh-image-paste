@@ -21,7 +21,7 @@ curl -fsSLo /tmp/hyper-ssh-image-paste-install.sh https://raw.githubusercontent.
 
 ## npm 安装
 
-npm 包发布后，可通过下列命令安装。第二条命令为 zsh 登录 shell 配置仅在 Hyper 中生效的 SSH 包装脚本入口。运行后完全重启 Hyper 并重新连接 SSH。已经通过 GitHub 安装过的用户只需使用现有安装方式，避免重复注册插件。
+使用下列命令从 npm 安装。第二条命令为 zsh 登录 shell 配置仅在 Hyper 中生效的 SSH 包装脚本入口。运行后完全重启 Hyper 并重新连接 SSH。已经通过 GitHub 安装过的用户只需使用现有安装方式，避免重复注册插件。
 
 ```sh
 hyper install hyper-ssh-image-paste
@@ -49,7 +49,7 @@ Hyper 窗格里的交互式 `ssh` 会为每条连接创建独立的 OpenSSH 控�
 
 ## Hyper Store
 
-目前通过上方 GitHub 安装命令分发。Hyper Store 收录需要先发布 npm 包，再由 Hyper 网站维护者审核目录 PR。[官方提交指南](https://hyper.is/store/submit)
+插件通过 npm 和 GitHub 分发。Hyper Store 收录需要先发布 npm 包，再由 Hyper 网站维护者审核目录 PR。[官方提交指南](https://hyper.is/store/submit)
 
 1. 用 `npm pack --dry-run` 检查发布内容。用打包产物在干净的 macOS Hyper 3.4.1 配置上验证插件加载、zsh 登录后包装脚本的 PATH 优先级，以及 SSH 图片粘贴。市场安装路径也需要提供 zsh 初始化步骤，目前由上方安装脚本完成。
 2. 用有发布权限的 npm 账号运行 `npm publish --access public`，然后在 Hyper 中验证 `hyper install hyper-ssh-image-paste` 及所需的 zsh 设置。

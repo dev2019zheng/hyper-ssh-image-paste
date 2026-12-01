@@ -1,0 +1,24 @@
+#!/bin/bash
+if [[ ! -t 0 || ! -t 1 ]]; then
+  exec /usr/bin/ssh "$@"
+fi
+
+# Preserve explicit socket settings, control commands and forwarding-only SSH.
+while getopts ':46AaB:b:Cc:D:E:e:F:fGgI:i:J:KkL:l:MmnNO:o:P:p:Q:qR:S:sTtVvW:w:XxYy' option; do
+  case "$option" in
+    f|G|M|N|O|Q|S|V|W|\?|:) exec /usr/bin/ssh "$@" ;;
+    o)
+      case "$OPTARG" in
+        [Cc][Oo][Nn][Tt][Rr][Oo][Ll]*) exec /usr/bin/ssh "$@" ;;
+      esac
+      ;;
+  esac
+done
+
+socket_dir="/tmp/hyper-image-$UID"
+(umask 077; mkdir "$socket_dir") 2>/dev/null || true
+if [[ -d "$socket_dir" && ! -L "$socket_dir" && -O "$socket_dir" ]] &&
+   [[ "$(/usr/bin/stat -f %Lp "$socket_dir" 2>/dev/null)" == 700 ]]; then
+  exec /usr/bin/ssh -o ControlMaster=auto -o ControlPersist=no -S "$socket_dir/$$" "$@"
+fi
+exec /usr/bin/ssh "$@"

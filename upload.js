@@ -7,21 +7,19 @@ const remoteCommand = [
   'else rm -f "$dir/image.png"; rmdir "$dir"; exit 1; fi'
 ].join('\n');
 
-function upload(destination, png) {
-  if (!/^(?:[A-Za-z0-9_][A-Za-z0-9_.-]*@)?[A-Za-z0-9][A-Za-z0-9_.-]*$/.test(destination)) {
-    return Promise.reject(new Error('请输入 SSH 别名、主机名或 user@host'));
-  }
+function upload(socket, png) {
   return new Promise((resolve, reject) => {
-    const args = ['-T', '-o', 'BatchMode=yes', '-o', 'StrictHostKeyChecking=yes',
-      '-o', 'ConnectTimeout=10', '-o', 'RemoteCommand=none',
-      '-o', 'ClearAllForwardings=yes', destination, `sh -c '${remoteCommand}'`];
+    // The only route is the existing mux socket, even if it closes during paste.
+    const args = ['-F', '/dev/null', '-S', socket, '-T', '-o', 'BatchMode=yes',
+      '-o', 'ProxyCommand=/usr/bin/false', 'hyper-image.invalid', `sh -c '${remoteCommand}'`];
     const child = execFile('/usr/bin/ssh', args, {timeout: 60000, maxBuffer: 65536},
       (error, stdout, stderr) => {
         if (error) {
           reject(new Error(stderr.trim() || error.message));
           return;
         }
-        const path = stdout.trim();
+        const lines = stdout.trimEnd().split('\n');
+        const path = lines[lines.length - 1];
         if (!/^\/tmp\/hyper-image\.[A-Za-z0-9]{10}\/image\.png$/.test(path)) {
           reject(new Error('SSH 返回了无法识别的图片路径'));
           return;

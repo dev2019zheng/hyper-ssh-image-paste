@@ -1,28 +1,41 @@
 const {upload} = require('./upload');
+const {connectionForPane} = require('./connection');
+const {join} = require('path');
+
 const terminalInstances = new Set();
 const listenerKey = Symbol.for('hyper-ssh-image-paste.listener');
-let uploading = false;
+const uploads = new WeakSet();
+const connectionEvent = 'hyper-ssh-image-paste:connection';
+const uploadEvent = 'hyper-ssh-image-paste:upload';
+const maxPngBytes = 20 * 1024 * 1024;
 
-function selectDestination(document) {
-  const dialog = document.createElement('dialog');
-  dialog.innerHTML = `<form method="dialog">
-    <label>图片上传目标（最终主机）<br>
-      <input name="destination" placeholder="SSH 别名或 user@host" required autofocus>
-    </label>
-    <p><button value="cancel" formnovalidate>取消</button>
-    <button value="upload">上传并粘贴</button></p>
-  </form>`;
-  const input = dialog.querySelector('input');
-  return new Promise((resolve) => {
-    dialog.addEventListener('close', () => {
-      const destination = dialog.returnValue === 'upload' ? input.value.trim() : '';
-      dialog.remove();
-      resolve(destination);
-    }, {once: true});
-    document.body.appendChild(dialog);
-    dialog.showModal();
+exports.onApp = () => {
+  if (process.platform !== 'darwin') return;
+  const {ipcMain} = require('electron');
+  if (ipcMain[listenerKey]) ipcMain.removeListener(connectionEvent, ipcMain[listenerKey]);
+  ipcMain[listenerKey] = (event, pid) => {
+    event.returnValue = connectionForPane(pid);
+  };
+  ipcMain.on(connectionEvent, ipcMain[listenerKey]);
+
+  ipcMain.removeHandler(uploadEvent);
+  ipcMain.handle(uploadEvent, (_event, pid, socket, png) => {
+    if (!ArrayBuffer.isView(png) || png.byteLength > maxPngBytes) throw new Error('PNG 超过 20 MiB');
+    if (!socket || connectionForPane(pid) !== socket) throw new Error('当前窗格的 SSH 连接已改变');
+    return upload(socket, Buffer.from(png));
   });
-}
+};
+
+exports.decorateEnv = (env) => {
+  if (process.platform !== 'darwin') return env;
+  const bin = join(__dirname, 'bin');
+  return {...env, HYPER_SSH_IMAGE_PASTE_BIN: bin, PATH: bin + ':' + (env.PATH || '/usr/bin:/bin')};
+};
+
+exports.getTermProps = (uid, parent, props) => ({
+  ...props,
+  imagePastePid: parent.sessions?.[uid]?.pid
+});
 
 exports.decorateTerm = (Term, {React}) => class ImagePasteTerm extends React.Component {
   captureTerm = (instance) => {
@@ -39,7 +52,7 @@ exports.decorateTerm = (Term, {React}) => class ImagePasteTerm extends React.Com
 
 exports.onRendererWindow = (win) => {
   if (process.platform !== 'darwin') return;
-  const {clipboard} = require('electron');
+  const {clipboard, ipcRenderer} = require('electron');
   if (win[listenerKey]) win.removeEventListener('paste', win[listenerKey], true);
 
   const paste = async (event) => {
@@ -51,30 +64,30 @@ exports.onRendererWindow = (win) => {
 
     const image = clipboard.readImage();
     if (image.isEmpty()) return;
+    const pid = instance.props.imagePastePid;
+    // Decide during the paste event so a local pane keeps Hyper's native paste.
+    const socket = ipcRenderer.sendSync(connectionEvent, pid);
+    if (!socket) return;
     event.preventDefault();
     event.stopImmediatePropagation();
-    if (uploading) return;
+    if (uploads.has(terminal)) return;
 
-    uploading = true;
+    uploads.add(terminal);
     try {
       const png = image.toPNG();
-      if (png.length > 20 * 1024 * 1024) throw new Error('PNG 超过 20 MiB');
-      const destination = await selectDestination(win.document);
-      if (!destination || !terminalInstances.has(instance) || !instance.props.isTermActive) return;
-      terminal.focus();
-      const path = await upload(destination, png);
+      if (png.length > maxPngBytes) throw new Error('PNG 超过 20 MiB');
+      const path = await ipcRenderer.invoke(uploadEvent, pid, socket, png);
       if (terminalInstances.has(instance) && instance.term === terminal &&
-          instance.props.isTermActive && win.document.hasFocus() &&
+          instance.props.isTermActive && instance.props.imagePastePid === pid &&
+          win.document.hasFocus() &&
           terminal.element?.contains(win.document.activeElement) &&
-          terminal.modes?.bracketedPasteMode) {
+          terminal.modes?.bracketedPasteMode && ipcRenderer.sendSync(connectionEvent, pid) === socket) {
         terminal.paste(path);
-      } else {
-        new win.Notification('图片已上传，请手动粘贴路径', {body: path});
       }
     } catch (error) {
-      new win.Notification('SSH 图片上传失败', {body: error.message});
+      console.warn('[hyper-ssh-image-paste]', error.message);
     } finally {
-      uploading = false;
+      uploads.delete(terminal);
     }
   };
 

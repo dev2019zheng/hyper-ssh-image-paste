@@ -33,6 +33,11 @@ else
   git -C "$plugin_dir" pull --ff-only https://github.com/dev2019zheng/hyper-ssh-image-paste.git main
 fi
 
+if [[ ! -x "$plugin_dir/bin/ssh" ]]; then
+  echo "找不到可执行的 SSH 包装脚本：$plugin_dir/bin/ssh" >&2
+  exit 1
+fi
+
 marker='// Managed by hyper-ssh-image-paste'
 if ! /usr/bin/grep -Fxq "$marker" "$config"; then
   backup="$config.$(date +%Y%m%d-%H%M%S).bak"
@@ -48,4 +53,23 @@ if ! /usr/bin/grep -Fxq "$marker" "$config"; then
 JS
   echo "配置备份：$backup"
 fi
-echo '安装完成。完全退出并重开 Hyper。'
+
+# macOS path_helper puts /usr/bin ahead of the plugin in login shells.
+zshrc="${ZDOTDIR:-$HOME}/.zshrc"
+zsh_marker='# Hyper SSH Image Paste'
+if ! /usr/bin/grep -Fxq "$zsh_marker" "$zshrc" 2>/dev/null; then
+  if [[ -f "$zshrc" ]]; then
+    backup="$zshrc.$(date +%Y%m%d-%H%M%S).hyper-image.bak"
+    cp -p "$zshrc" "$backup"
+    echo "配置备份：$backup"
+  fi
+  cat >> "$zshrc" <<'ZSH'
+
+# Hyper SSH Image Paste
+if [[ -n "${HYPER_SSH_IMAGE_PASTE_BIN:-}" && -x "$HYPER_SSH_IMAGE_PASTE_BIN/ssh" ]]; then
+  path=("$HYPER_SSH_IMAGE_PASTE_BIN" ${path:#"$HYPER_SSH_IMAGE_PASTE_BIN"})
+fi
+ZSH
+  echo "已添加 Hyper 专用 PATH 配置至 $zshrc"
+fi
+echo '安装完成。完全退出并重开 Hyper，然后重新建立 SSH 连接。'

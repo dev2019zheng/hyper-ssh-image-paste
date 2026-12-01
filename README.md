@@ -1,6 +1,6 @@
 # Hyper SSH 图片粘贴
 
-在 macOS Hyper 3.4.1 的远程 Codex 或 Claude Code 输入框按 **⌘V**。剪贴板有图片时，插件会请你填写最终 SSH 主机。确认后，插件通过本机 OpenSSH 上传 PNG，再把远端绝对路径粘贴到原窗格。是否显示为图片附件由对话客户端决定。
+在 macOS Hyper 3.4.1 的远程 Codex 或 Claude Code 输入框按 **⌘V**，插件会通过当前窗格的 SSH 连接静默上传剪贴板图片，将远端绝对路径填入输入框。是否显示为图片附件由对话客户端决定，发送仍由你操作。
 
 ## Mac 一键安装
 
@@ -10,19 +10,18 @@
 curl -fsSLo /tmp/hyper-ssh-image-paste-install.sh https://raw.githubusercontent.com/dev2019zheng/hyper-ssh-image-paste/main/install.sh && bash /tmp/hyper-ssh-image-paste-install.sh
 ```
 
-安装器读取 Hyper.app 的版本，备份实际使用的 `.hyper.js`，并将插件注册到 `.hyper_plugins/local`。默认应用路径为 `/Applications/Hyper.app`，可通过 `HYPER_APP` 指定应用位置。安装器只覆盖 Hyper 3.4.1 的配置布局。
+安装器将插件注册到 `.hyper_plugins/local`，并在 `.zshrc` 中加入仅在该插件启用的 Hyper 窗格生效的 PATH 设置。首次修改已有配置时会保留备份。默认应用路径为 `/Applications/Hyper.app`，可通过 `HYPER_APP` 指定应用位置。
 
 1. 用 **⌘Q** 退出 Hyper，再打开普通窗口并照常 SSH 登录。
 2. 启动 `codex` 或 `claude`。用 **⌃⇧⌘4** 截图到剪贴板，然后在对话框按 **⌘V**。
-3. 填写最终主机的 SSH 别名或 `user@host`，点 **上传并粘贴**。
 
 ## SSH 路由
 
-上传通过一次单独的 OpenSSH 命令，使用主机密钥校验和非交互认证，并沿用本机 SSH 配置。日常 SSH、连接复用和 `ssh -O` 由原来的客户端处理。安装器只写 Hyper 配置和插件目录。
+Hyper 窗格里的交互式 `ssh` 会为每条连接创建独立的 OpenSSH 控制套接字。上传复用当前窗格的已认证连接，各窗格可连接不同主机。普通文本、本地窗格和显式指定控制套接字的连接沿用 Hyper 原生粘贴。插件只在启用括号粘贴的输入框处理图片。
 
-如果从 Mac 登录 A，又从 A 登录 B，请填写 B 在 Mac 上可访问的 SSH 别名。B 需要跳板时，在 Mac 的 `~/.ssh/config` 中为 B 设置 `ProxyJump A`。确认目标之前，插件只在本机读取剪贴板。
+目标经过跳板时，从 Mac 使用 `ssh -J 跳板 目标` 或 `ProxyJump`。在远端 shell 内再次运行 SSH 时，插件仍只能使用 Mac 建立的外层连接。
 
-上传上限为 20 MiB。远端需提供 `sh`、`mktemp` 和 `cat`，图片保存在私有的 `/tmp/hyper-image.*/` 目录。纯文本由 Hyper 正常粘贴。图片路径通过 bracketed paste 交给客户端。
+上传上限为 20 MiB。远端需提供 `sh`、`mktemp` 和 `cat`，图片保存在私有的 `/tmp/hyper-image.*/` 目录。若图片没填入输入框，可在 Hyper 本地窗格用 `command -v ssh` 确认路径以 `hyper-ssh-image-paste/bin/ssh` 结尾。
 
 ## 许可证
 

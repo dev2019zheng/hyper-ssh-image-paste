@@ -2,7 +2,19 @@
 
 在 Hyper 里运行远程 Codex，复制一张截图，然后用 Hyper 的 Paste（macOS 通常为 Cmd+V，其他系统可用 Edit → Paste）。插件读取本地 PNG，经 SSH stdin 写入远程私有临时目录，再把绝对路径通过 xterm 的 bracketed paste 送进原窗格。支持图片路径粘贴的 Codex 会将它显示为图片附件，按 Enter 后才发送。
 
-## 安装
+## Mac 一键安装
+
+先打开一次支持 `hyper.json` 和 profiles 的 Hyper。Mac 上需要 `git` 和 `python3`。在 Mac 本机终端运行下面的命令，把最后的 `devbox` 换成你平时 `ssh devbox` 用的主机别名。
+
+```bash
+curl -fsSLo /tmp/hyper-ssh-image-paste-install.sh https://raw.githubusercontent.com/dev2019zheng/hyper-ssh-image-paste/main/install.sh && bash /tmp/hyper-ssh-image-paste-install.sh devbox
+```
+
+脚本会备份 `hyper.json`，安装插件，并添加名为 `SSH Image Paste (devbox)` 的 profile。完全退出 Hyper（⌘Q）再打开，从 **Shell** 菜单用该 profile 打开新窗口。登录后运行 `codex`，用 **⌃⇧⌘4** 截图到剪贴板，再按 **⌘V**。
+
+上传使用 SSH 密钥或 SSH agent。若上传失败，在本机运行 `ssh -o BatchMode=yes -o StrictHostKeyChecking=yes devbox true` 检查认证和主机密钥。
+
+## 手动安装
 
 1. 在运行 Hyper 的本机执行以下命令（macOS/Linux）。Windows 用户可在 Hyper 的应用数据目录下找到 `hyper.json`，将仓库克隆到同级的 `plugins/local/hyper-ssh-image-paste`，再复制示例配置。
 

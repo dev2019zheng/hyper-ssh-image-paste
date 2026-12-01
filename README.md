@@ -1,5 +1,7 @@
 # Hyper SSH 图片粘贴
 
+[English](README.en.md)
+
 在 macOS Hyper 3.4.1 的远程 Codex 或 Claude Code 输入框按 **⌘V**，插件会通过当前窗格的 SSH 连接静默上传剪贴板图片，将远端绝对路径填入输入框。是否显示为图片附件由对话客户端决定，发送仍由你操作。
 
 ## Mac 一键安装
@@ -14,6 +16,17 @@ curl -fsSLo /tmp/hyper-ssh-image-paste-install.sh https://raw.githubusercontent.
 
 1. 用 **⌘Q** 退出 Hyper，再打开普通窗口并照常 SSH 登录。
 2. 启动 `codex` 或 `claude`。用 **⌃⇧⌘4** 截图到剪贴板，然后在对话框按 **⌘V**。
+
+## Agent 兼容性
+
+插件上传 PNG 后，用 bracketed paste 将完整路径送入当前输入框。下面的兼容性来自上游源码或文档。Hyper 3.4.1 到各 CLI 的端到端流程仍待实测。
+
+| CLI | 图片输入方式 |
+| --- | --- |
+| Codex | TUI 源码会将一次粘贴的可读图片路径转成附件。请先粘贴图片，再写问题。[源码](https://github.com/openai/codex/blob/main/codex-rs/tui/src/bottom_pane/chat_composer/paste_input.rs) |
+| Claude Code | 官方支持在提示中引用图片路径。若输入框显示路径，可以补上「请分析这张图片」。[官方文档](https://code.claude.com/docs/en/common-workflows#work-with-images) |
+| Grok Build TUI | 上游支持原生剪贴板图片。插件粘贴的路径能否自动变成附件仍待验证。[TUI 快捷键](https://github.com/xai-org/grok-build/blob/main/crates/codegen/xai-grok-pager/docs/user-guide/03-keyboard-shortcuts.md) |
+| Antigravity CLI（agy） | v1.4.9 引入原生图片粘贴和拖入图片文件。插件粘贴的路径能否自动变成附件仍待验证。[官方更新日志](https://antigravity.google/docs/changelog?tab=cli) |
 
 ## SSH 路由
 

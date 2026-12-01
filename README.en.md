@@ -4,29 +4,22 @@
 
 Paste a Mac clipboard image into a remote agent session from Hyper 3.4.1. Press **⌘V** to upload a PNG through the current pane’s SSH connection and paste its remote path into the prompt. You decide when to send the message.
 
-[Install](#install-on-mac) · [Compatibility](#agent-compatibility) · [SSH routing](#ssh-routing) · [Hyper Store](#hyper-store)
+[Install](#install-on-mac-with-npm) · [Compatibility](#agent-compatibility) · [SSH routing](#ssh-routing) · [Hyper Store](#hyper-store)
 
-## Install on Mac
+## Install on Mac with npm
 
-Run this command locally after opening Hyper 3.4.1 at least once. The installer requires Git.
-
-```bash
-curl -fsSLo /tmp/hyper-ssh-image-paste-install.sh https://raw.githubusercontent.com/dev2019zheng/hyper-ssh-image-paste/main/install.sh && bash /tmp/hyper-ssh-image-paste-install.sh
-```
-
-The installer reads the Hyper app version, backs up the active `.hyper.js`, and registers the plugin under `.hyper_plugins/local`, and adds a Hyper-specific PATH setting to `.zshrc`. Set `HYPER_APP` if your application lives outside `/Applications/Hyper.app`.
-
-1. Quit Hyper with **⌘Q**, reopen it, and SSH into your host from a regular window.
-2. Launch your agent CLI. Use **⌃⇧⌘4** to copy a screenshot to the clipboard, then press **⌘V** in the prompt.
-
-## Install from npm
-
-Run these commands to install from npm. The second command configures the Hyper-specific SSH wrapper for zsh login shells. Fully restart Hyper and reconnect over SSH. Existing GitHub installs can continue using the installer above to avoid registering the plugin twice.
+Requires macOS, Hyper 3.4.1, zsh, and Node.js/npm with `npx`. Run these commands in a local terminal on your Mac.
 
 ```sh
 hyper install hyper-ssh-image-paste
 npx --package hyper-ssh-image-paste hyper-ssh-image-paste-setup --setup-zsh
 ```
+
+The second command configures a Hyper-specific PATH for zsh. Quit Hyper with **⌘Q**, reopen it, and reconnect over SSH. Launch your agent CLI, press **⌃⇧⌘4** to copy a screenshot, then press **⌘V** in the prompt.
+
+### Migrate from a local install
+
+Before installing, remove `hyper-ssh-image-paste` from `localPlugins` in Hyper’s `.hyper.js`. If the file ends with a registration block marked `// Managed by hyper-ssh-image-paste`, remove that block as well. Then run the npm installation commands above.
 
 ## Agent compatibility
 
@@ -49,9 +42,9 @@ The remote host needs `sh`, `mktemp`, and `cat`. PNGs up to 20 MiB are stored in
 
 ## Hyper Store
 
-The plugin is available from npm and GitHub. Store listing requires publishing to npm and submitting a directory pull request for review. [Official submission guide](https://hyper.is/store/submit)
+The plugin is available from npm. Store listing requires publishing to npm and submitting a directory pull request for review. [Official submission guide](https://hyper.is/store/submit)
 
-1. Run `npm pack --dry-run`. On a clean macOS Hyper 3.4.1 setup, verify that the packaged plugin loads, the SSH wrapper takes precedence in a zsh login shell, and images paste over SSH. The Store installation path needs zsh setup instructions. The installer above currently handles that setup.
+1. Run `npm pack --dry-run`. On a clean macOS Hyper 3.4.1 setup, verify that the packaged plugin loads, the SSH wrapper takes precedence in a zsh login shell, and images paste over SSH. The Store installation path needs zsh setup instructions. The npm setup command above handles that step.
 2. Run `npm publish --access public` with an npm account that can publish the package. Verify `hyper install hyper-ssh-image-paste` and the required zsh setup.
 3. Fork `vercel/hyper-site` and add the npm package `name`, `type: "plugin"`, a `description`, and a millisecond timestamp string as `dateAdded` to `plugins.json`. Add a real preview under `public/store` at the recommended 600×400 or 1200×800 resolution, then open a pull request. [Store directory](https://github.com/vercel/hyper-site/blob/main/plugins.json)
 

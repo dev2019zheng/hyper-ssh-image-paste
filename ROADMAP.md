@@ -8,3 +8,5 @@
 - 当前支持从 Mac 直接建立的 SSH 连接，包括通过 `ProxyJump` 的连接。远端 shell 内再次执行 SSH 时，外层连接仍指向首台主机。
 
 - 双语文档更新通过 JavaScript 和 Bash 语法检查。各 Agent 的图片输入方式已核对上游文档或源码，尚待逐个端到端验证。
+
+- Hyper Store 文档更新已通过 JavaScript、Bash 语法检查和 npm 打包预检。macOS 粘贴与上传回填沿用上面的 0.4.0 实测记录，本次未重跑。

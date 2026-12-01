@@ -4,6 +4,8 @@
 
 Paste a Mac clipboard image into a remote agent session from Hyper 3.4.1. Press **⌘V** to upload a PNG through the current pane’s SSH connection and paste its remote path into the prompt. You decide when to send the message.
 
+[Install](#install-on-mac) · [Compatibility](#agent-compatibility) · [SSH routing](#ssh-routing) · [Hyper Store](#hyper-store)
+
 ## Install on Mac
 
 Run this command locally after opening Hyper 3.4.1 at least once. The installer requires Git.
@@ -35,6 +37,14 @@ Interactive SSH sessions started in Hyper use a per-connection OpenSSH control s
 The plugin handles images in prompts with bracketed paste enabled. Text, local panes, and connections with explicitly configured control sockets use Hyper’s normal paste behavior. To troubleshoot, run `command -v ssh` in a local Hyper pane and check that the path ends in `hyper-ssh-image-paste/bin/ssh`.
 
 The remote host needs `sh`, `mktemp`, and `cat`. PNGs up to 20 MiB are stored in private `/tmp/hyper-image.*/` directories. The agent must be able to read that path.
+
+## Hyper Store
+
+Install from GitHub using the command above. Store listing requires publishing to npm and submitting a directory pull request for review. [Official submission guide](https://hyper.is/store/submit)
+
+1. Run `npm pack --dry-run`. On a clean macOS Hyper 3.4.1 setup, verify that the packaged plugin loads, the SSH wrapper takes precedence in a zsh login shell, and images paste over SSH. The Store installation path needs zsh setup instructions. The installer above currently handles that setup.
+2. Run `npm publish --access public` with an npm account that can publish the package. Verify `hyper install hyper-ssh-image-paste` and the required zsh setup.
+3. Fork `vercel/hyper-site` and add the npm package `name`, `type: "plugin"`, a `description`, and a millisecond timestamp string as `dateAdded` to `plugins.json`. Add a real preview under `public/store` at the recommended 600×400 or 1200×800 resolution, then open a pull request. [Store directory](https://github.com/vercel/hyper-site/blob/main/plugins.json)
 
 ## License
 

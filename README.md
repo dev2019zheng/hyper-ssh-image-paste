@@ -4,6 +4,8 @@
 
 在 macOS Hyper 3.4.1 的远程 Codex 或 Claude Code 输入框按 **⌘V**，插件会通过当前窗格的 SSH 连接静默上传剪贴板图片，将远端绝对路径填入输入框。是否显示为图片附件由对话客户端决定，发送仍由你操作。
 
+[安装](#mac-一键安装) · [兼容性](#agent-兼容性) · [SSH 路由](#ssh-路由) · [Hyper Store](#hyper-store)
+
 ## Mac 一键安装
 
 在 Mac 本机终端运行下面一条命令。需要已运行过一次的 Hyper 3.4.1 和 `git`。
@@ -35,6 +37,14 @@ Hyper 窗格里的交互式 `ssh` 会为每条连接创建独立的 OpenSSH 控�
 目标经过跳板时，从 Mac 使用 `ssh -J 跳板 目标` 或 `ProxyJump`。在远端 shell 内再次运行 SSH 时，插件仍只能使用 Mac 建立的外层连接。
 
 上传上限为 20 MiB。远端需提供 `sh`、`mktemp` 和 `cat`，图片保存在私有的 `/tmp/hyper-image.*/` 目录。若图片没填入输入框，可在 Hyper 本地窗格用 `command -v ssh` 确认路径以 `hyper-ssh-image-paste/bin/ssh` 结尾。
+
+## Hyper Store
+
+目前通过上方 GitHub 安装命令分发。Hyper Store 收录需要先发布 npm 包，再由 Hyper 网站维护者审核目录 PR。[官方提交指南](https://hyper.is/store/submit)
+
+1. 用 `npm pack --dry-run` 检查发布内容。用打包产物在干净的 macOS Hyper 3.4.1 配置上验证插件加载、zsh 登录后包装脚本的 PATH 优先级，以及 SSH 图片粘贴。市场安装路径也需要提供 zsh 初始化步骤，目前由上方安装脚本完成。
+2. 用有发布权限的 npm 账号运行 `npm publish --access public`，然后在 Hyper 中验证 `hyper install hyper-ssh-image-paste` 及所需的 zsh 设置。
+3. Fork `vercel/hyper-site`，在 `plugins.json` 添加 `name`（同 npm 包名）、`type: "plugin"`、`description` 和毫秒时间戳字符串 `dateAdded`。将实际演示的预览图放进 `public/store`，官方建议 600×400 或 1200×800。提交 PR 等待审核。[目录文件](https://github.com/vercel/hyper-site/blob/main/plugins.json)
 
 ## 许可证
 

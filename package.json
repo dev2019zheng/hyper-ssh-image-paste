@@ -1,0 +1,22 @@
+{
+  "name": "hyper-ssh-image-paste",
+  "version": "0.1.0",
+  "description": "Paste local clipboard images into remote Codex through Hyper",
+  "main": "index.js",
+  "keywords": [
+    "hyper",
+    "hyper-plugin",
+    "ssh",
+    "clipboard"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/dev2019zheng/hyper-ssh-image-paste.git"
+  },
+  "files": [
+    "index.js",
+    "upload.js",
+    "settings.example.json"
+  ]
+}

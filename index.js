@@ -1,21 +1,28 @@
 const {upload} = require('./upload');
-const {connectionForPane} = require('./connection');
-const {join} = require('path');
-
 const terminalInstances = new Set();
 const listenerKey = Symbol.for('hyper-ssh-image-paste.listener');
 let uploading = false;
 
-exports.decorateEnv = (env) => {
-  if (process.platform !== 'darwin') return env;
-  const bin = join(__dirname, 'bin');
-  return {...env, HYPER_SSH_IMAGE_PASTE_BIN: bin, PATH: bin + ':' + (env.PATH || '/usr/bin:/bin')};
-};
-
-exports.getTermProps = (uid, parent, props) => ({
-  ...props,
-  imagePastePid: parent.sessions?.[uid]?.pid
-});
+function selectDestination(document) {
+  const dialog = document.createElement('dialog');
+  dialog.innerHTML = `<form method="dialog">
+    <label>图片上传目标（最终主机）<br>
+      <input name="destination" placeholder="SSH 别名或 user@host" required autofocus>
+    </label>
+    <p><button value="cancel" formnovalidate>取消</button>
+    <button value="upload">上传并粘贴</button></p>
+  </form>`;
+  const input = dialog.querySelector('input');
+  return new Promise((resolve) => {
+    dialog.addEventListener('close', () => {
+      const destination = dialog.returnValue === 'upload' ? input.value.trim() : '';
+      dialog.remove();
+      resolve(destination);
+    }, {once: true});
+    document.body.appendChild(dialog);
+    dialog.showModal();
+  });
+}
 
 exports.decorateTerm = (Term, {React}) => class ImagePasteTerm extends React.Component {
   captureTerm = (instance) => {
@@ -52,13 +59,11 @@ exports.onRendererWindow = (win) => {
     try {
       const png = image.toPNG();
       if (png.length > 20 * 1024 * 1024) throw new Error('PNG 超过 20 MiB');
-      const pid = instance.props.imagePastePid;
-      const connection = await connectionForPane(pid);
-      if (!connection) throw new Error('当前窗格没有可用的 SSH 连接。请重开 Hyper 窗格后用 ssh 连接。');
-      const path = await upload(connection, png);
-      const sameConnection = instance.props.imagePastePid === pid &&
-        await connectionForPane(pid).catch(() => null) === connection;
-      if (sameConnection && terminalInstances.has(instance) && instance.term === terminal &&
+      const destination = await selectDestination(win.document);
+      if (!destination || !terminalInstances.has(instance) || !instance.props.isTermActive) return;
+      terminal.focus();
+      const path = await upload(destination, png);
+      if (terminalInstances.has(instance) && instance.term === terminal &&
           instance.props.isTermActive && win.document.hasFocus() &&
           terminal.element?.contains(win.document.activeElement) &&
           terminal.modes?.bracketedPasteMode) {

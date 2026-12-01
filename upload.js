@@ -7,11 +7,14 @@ const remoteCommand = [
   'else rm -f "$dir/image.png"; rmdir "$dir"; exit 1; fi'
 ].join('\n');
 
-function upload(socket, png) {
+function upload(destination, png) {
+  if (!/^(?:[A-Za-z0-9_][A-Za-z0-9_.-]*@)?[A-Za-z0-9][A-Za-z0-9_.-]*$/.test(destination)) {
+    return Promise.reject(new Error('请输入 SSH 别名、主机名或 user@host'));
+  }
   return new Promise((resolve, reject) => {
-    // A missing control socket must never fall back to a network connection.
-    const args = ['-F', '/dev/null', '-S', socket, '-T', '-o', 'BatchMode=yes',
-      '-o', 'ProxyCommand=/usr/bin/false', 'hyper-image.invalid', `sh -c '${remoteCommand}'`];
+    const args = ['-T', '-o', 'BatchMode=yes', '-o', 'StrictHostKeyChecking=yes',
+      '-o', 'ConnectTimeout=10', '-o', 'RemoteCommand=none',
+      '-o', 'ClearAllForwardings=yes', destination, `sh -c '${remoteCommand}'`];
     const child = execFile('/usr/bin/ssh', args, {timeout: 60000, maxBuffer: 65536},
       (error, stdout, stderr) => {
         if (error) {

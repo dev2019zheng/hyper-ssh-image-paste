@@ -19,6 +19,15 @@ curl -fsSLo /tmp/hyper-ssh-image-paste-install.sh https://raw.githubusercontent.
 1. 用 **⌘Q** 退出 Hyper，再打开普通窗口并照常 SSH 登录。
 2. 启动 `codex` 或 `claude`。用 **⌃⇧⌘4** 截图到剪贴板，然后在对话框按 **⌘V**。
 
+## npm 安装
+
+npm 包发布后，可通过下列命令安装。第二条命令为 zsh 登录 shell 配置仅在 Hyper 中生效的 SSH 包装脚本入口。运行后完全重启 Hyper 并重新连接 SSH。已经通过 GitHub 安装过的用户只需使用现有安装方式，避免重复注册插件。
+
+```sh
+hyper install hyper-ssh-image-paste
+npx --package hyper-ssh-image-paste hyper-ssh-image-paste-setup --setup-zsh
+```
+
 ## Agent 兼容性
 
 插件上传 PNG 后，用 bracketed paste 将完整路径送入当前输入框。下面的兼容性来自上游源码或文档。Hyper 3.4.1 到各 CLI 的端到端流程仍待实测。

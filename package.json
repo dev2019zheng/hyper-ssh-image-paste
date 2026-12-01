@@ -1,7 +1,7 @@
 {
   "name": "hyper-ssh-image-paste",
-  "version": "0.4.0",
-  "description": "Paste local clipboard images into remote Codex through Hyper",
+  "version": "0.4.1",
+  "description": "Paste clipboard images into remote agent sessions over SSH in Hyper",
   "main": "index.js",
   "keywords": [
     "hyper",
@@ -20,5 +20,8 @@
     "bin/ssh",
     "upload.js",
     "install.sh"
-  ]
+  ],
+  "bin": {
+    "hyper-ssh-image-paste-setup": "install.sh"
+  }
 }

@@ -1,6 +1,32 @@
 #!/bin/bash
 set -euo pipefail
 
+setup_zsh() {
+  # macOS path_helper puts /usr/bin ahead of the plugin in login shells.
+  zshrc="${ZDOTDIR:-$HOME}/.zshrc"
+  zsh_marker='# Hyper SSH Image Paste'
+  if ! /usr/bin/grep -Fxq "$zsh_marker" "$zshrc" 2>/dev/null; then
+    if [[ -f "$zshrc" ]]; then
+      backup="$zshrc.$(date +%Y%m%d-%H%M%S).hyper-image.bak"
+      cp -p "$zshrc" "$backup"
+      echo "配置备份：$backup"
+    fi
+    cat >> "$zshrc" <<'ZSH'
+
+# Hyper SSH Image Paste
+if [[ -n "${HYPER_SSH_IMAGE_PASTE_BIN:-}" && -x "$HYPER_SSH_IMAGE_PASTE_BIN/ssh" ]]; then
+  path=("$HYPER_SSH_IMAGE_PASTE_BIN" ${path:#"$HYPER_SSH_IMAGE_PASTE_BIN"})
+fi
+ZSH
+    echo "已添加 Hyper 专用 PATH 配置至 $zshrc"
+  fi
+}
+
+if [[ "${1:-}" == --setup-zsh ]]; then
+  setup_zsh
+  exit 0
+fi
+
 app="${HYPER_APP:-/Applications/Hyper.app}"
 version=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app/Contents/Info.plist")
 case "$version" in
@@ -54,22 +80,5 @@ JS
   echo "配置备份：$backup"
 fi
 
-# macOS path_helper puts /usr/bin ahead of the plugin in login shells.
-zshrc="${ZDOTDIR:-$HOME}/.zshrc"
-zsh_marker='# Hyper SSH Image Paste'
-if ! /usr/bin/grep -Fxq "$zsh_marker" "$zshrc" 2>/dev/null; then
-  if [[ -f "$zshrc" ]]; then
-    backup="$zshrc.$(date +%Y%m%d-%H%M%S).hyper-image.bak"
-    cp -p "$zshrc" "$backup"
-    echo "配置备份：$backup"
-  fi
-  cat >> "$zshrc" <<'ZSH'
-
-# Hyper SSH Image Paste
-if [[ -n "${HYPER_SSH_IMAGE_PASTE_BIN:-}" && -x "$HYPER_SSH_IMAGE_PASTE_BIN/ssh" ]]; then
-  path=("$HYPER_SSH_IMAGE_PASTE_BIN" ${path:#"$HYPER_SSH_IMAGE_PASTE_BIN"})
-fi
-ZSH
-  echo "已添加 Hyper 专用 PATH 配置至 $zshrc"
-fi
+setup_zsh
 echo '安装完成。完全退出并重开 Hyper，然后重新建立 SSH 连接。'

@@ -19,6 +19,15 @@ The installer reads the Hyper app version, backs up the active `.hyper.js`, and 
 1. Quit Hyper with **⌘Q**, reopen it, and SSH into your host from a regular window.
 2. Launch your agent CLI. Use **⌃⇧⌘4** to copy a screenshot to the clipboard, then press **⌘V** in the prompt.
 
+## Install from npm
+
+Once the npm package is published, use these commands. The second command configures the Hyper-specific SSH wrapper for zsh login shells. Fully restart Hyper and reconnect over SSH. Existing GitHub installs can continue using the installer above to avoid registering the plugin twice.
+
+```sh
+hyper install hyper-ssh-image-paste
+npx --package hyper-ssh-image-paste hyper-ssh-image-paste-setup --setup-zsh
+```
+
 ## Agent compatibility
 
 The plugin sends the full remote image path using bracketed paste. The entries below are based on upstream source or documentation. End-to-end testing from Hyper 3.4.1 to each CLI is pending.

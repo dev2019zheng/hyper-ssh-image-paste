@@ -7,15 +7,12 @@ const remoteCommand = [
   'else rm -f "$dir/image.png"; rmdir "$dir"; exit 1; fi'
 ].join('\n');
 
-function upload(host, png) {
-  if (typeof host !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9_.-]*$/.test(host)) {
-    return Promise.reject(new Error('配置中需要填写有效的 OpenSSH Host 别名'));
-  }
+function upload(socket, png) {
   return new Promise((resolve, reject) => {
-    const args = ['-T', '-o', 'BatchMode=yes', '-o', 'StrictHostKeyChecking=yes',
-      '-o', 'ConnectTimeout=10', '-o', 'RemoteCommand=none',
-      '-o', 'ClearAllForwardings=yes', host, `sh -c '${remoteCommand}'`];
-    const child = execFile('ssh', args, {timeout: 60000, maxBuffer: 65536, windowsHide: true},
+    // A missing control socket must never fall back to a network connection.
+    const args = ['-F', '/dev/null', '-S', socket, '-T', '-o', 'BatchMode=yes',
+      '-o', 'ProxyCommand=/usr/bin/false', 'hyper-image.invalid', `sh -c '${remoteCommand}'`];
+    const child = execFile('/usr/bin/ssh', args, {timeout: 60000, maxBuffer: 65536},
       (error, stdout, stderr) => {
         if (error) {
           reject(new Error(stderr.trim() || error.message));

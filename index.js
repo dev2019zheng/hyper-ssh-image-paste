@@ -1,10 +1,21 @@
 const {upload} = require('./upload');
-const {readFileSync} = require('fs');
+const {connectionForPane} = require('./connection');
 const {join} = require('path');
 
 const terminalInstances = new Set();
 const listenerKey = Symbol.for('hyper-ssh-image-paste.listener');
 let uploading = false;
+
+exports.decorateEnv = (env) => {
+  if (process.platform !== 'darwin') return env;
+  const bin = join(__dirname, 'bin');
+  return {...env, HYPER_SSH_IMAGE_PASTE_BIN: bin, PATH: bin + ':' + (env.PATH || '/usr/bin:/bin')};
+};
+
+exports.getTermProps = (uid, parent, props) => ({
+  ...props,
+  imagePastePid: parent.sessions?.[uid]?.pid
+});
 
 exports.decorateTerm = (Term, {React}) => class ImagePasteTerm extends React.Component {
   captureTerm = (instance) => {
@@ -20,6 +31,7 @@ exports.decorateTerm = (Term, {React}) => class ImagePasteTerm extends React.Com
 };
 
 exports.onRendererWindow = (win) => {
+  if (process.platform !== 'darwin') return;
   const {clipboard} = require('electron');
   if (win[listenerKey]) win.removeEventListener('paste', win[listenerKey], true);
 
@@ -29,16 +41,6 @@ exports.onRendererWindow = (win) => {
     if (!instance) return;
     const terminal = instance.term;
     if (!terminal.modes?.bracketedPasteMode) return;
-
-    let host;
-    try {
-      const {profiles} = JSON.parse(readFileSync(join(__dirname, 'settings.json'), 'utf8'));
-      if (profiles && Object.hasOwn(profiles, win.profileName)) host = profiles[win.profileName];
-    } catch (error) {
-      if (error.code !== 'ENOENT') console.error('hyper-ssh-image-paste:', error);
-      return;
-    }
-    if (!host) return;
 
     const image = clipboard.readImage();
     if (image.isEmpty()) return;
@@ -50,8 +52,13 @@ exports.onRendererWindow = (win) => {
     try {
       const png = image.toPNG();
       if (png.length > 20 * 1024 * 1024) throw new Error('PNG 超过 20 MiB');
-      const path = await upload(host, png);
-      if (terminalInstances.has(instance) && instance.term === terminal &&
+      const pid = instance.props.imagePastePid;
+      const connection = await connectionForPane(pid);
+      if (!connection) throw new Error('当前窗格没有可用的 SSH 连接。请重开 Hyper 窗格后用 ssh 连接。');
+      const path = await upload(connection, png);
+      const sameConnection = instance.props.imagePastePid === pid &&
+        await connectionForPane(pid).catch(() => null) === connection;
+      if (sameConnection && terminalInstances.has(instance) && instance.term === terminal &&
           instance.props.isTermActive && win.document.hasFocus() &&
           terminal.element?.contains(win.document.activeElement) &&
           terminal.modes?.bracketedPasteMode) {

@@ -1,60 +1,29 @@
 # Hyper SSH 图片粘贴
 
-在 Hyper 里运行远程 Codex，复制一张截图，然后用 Hyper 的 Paste（macOS 通常为 Cmd+V，其他系统可用 Edit → Paste）。插件读取本地 PNG，经 SSH stdin 写入远程私有临时目录，再把绝对路径通过 xterm 的 bracketed paste 送进原窗格。支持图片路径粘贴的 Codex 会将它显示为图片附件，按 Enter 后才发送。
+在 macOS 的 Hyper 普通窗口里照常使用 `ssh`。连接远程主机后，在 Codex 或 Claude Code 的输入框按 **⌘V**，插件会通过当前窗格的 SSH 连接上传剪贴板里的 PNG，再粘贴远端文件路径。支持图片路径粘贴的客户端会识别图片附件。粘贴后由你决定何时发送。
 
-## Mac 一键安装
+## Mac 一键安装或升级
 
-先打开一次支持 `hyper.json` 和 profiles 的 Hyper。Mac 上需要 `git` 和 `python3`。在 Mac 本机终端运行下面的命令，把最后的 `devbox` 换成你平时 `ssh devbox` 用的主机别名。
+在 Mac 本机终端运行下面一条命令。需要 `git`、`python3`，以及已启动过一次并生成 `hyper.json` 的 Hyper。
 
 ```bash
-curl -fsSLo /tmp/hyper-ssh-image-paste-install.sh https://raw.githubusercontent.com/dev2019zheng/hyper-ssh-image-paste/main/install.sh && bash /tmp/hyper-ssh-image-paste-install.sh devbox
+curl -fsSLo /tmp/hyper-ssh-image-paste-install.sh https://raw.githubusercontent.com/dev2019zheng/hyper-ssh-image-paste/main/install.sh && bash /tmp/hyper-ssh-image-paste-install.sh
 ```
 
-脚本会备份 `hyper.json`，安装插件，并添加名为 `SSH Image Paste (devbox)` 的 profile。完全退出 Hyper（⌘Q）再打开，从 **Shell** 菜单用该 profile 打开新窗口。登录后运行 `codex`，用 **⌃⇧⌘4** 截图到剪贴板，再按 **⌘V**。
+1. 用 **⌘Q** 退出 Hyper，再重新打开普通窗口。旧版用户可直接使用平时的普通 shell 窗口。
+2. 照常运行 `ssh`，可以是 `ssh user@server`、`ssh -p 2222 user@server`，或使用 `~/.ssh/config` 里的别名。
+3. 远端打开 `codex` 或 `claude`。按 **⌃⇧⌘4** 截图到剪贴板，在对话输入框按 **⌘V**。
 
-上传使用 SSH 密钥或 SSH agent。若上传失败，在本机运行 `ssh -o BatchMode=yes -o StrictHostKeyChecking=yes devbox true` 检查认证和主机密钥。
+安装器会在 zsh 启动配置中添加一段仅在插件启用的 Hyper 窗格里生效的 PATH 设置。
 
-## 手动安装
+## 工作方式与排查
 
-1. 在运行 Hyper 的本机执行以下命令（macOS/Linux）。Windows 用户可在 Hyper 的应用数据目录下找到 `hyper.json`，将仓库克隆到同级的 `plugins/local/hyper-ssh-image-paste`，再复制示例配置。
-
-   ```sh
-   hyper_config="${XDG_CONFIG_HOME:-$HOME/.config}/Hyper"
-   plugin_dir="$hyper_config/plugins/local/hyper-ssh-image-paste"
-   mkdir -p "$hyper_config/plugins/local"
-   git clone https://github.com/dev2019zheng/hyper-ssh-image-paste.git "$plugin_dir"
-   cp "$plugin_dir/settings.example.json" "$plugin_dir/settings.json"
-   ```
-
-2. 编辑插件目录中的 `settings.json`。示例将 `Remote Codex` profile 绑定到本机 `~/.ssh/config` 里的 `devbox`。下面是 SSH 配置示例，请换成自己的服务器和账号。
-
-   ```sshconfig
-   Host devbox
-       HostName server.example.com
-       User alice
-   ```
-
-3. 在 Hyper 的 `hyper.json` 顶层 `localPlugins` 数组追加 `"hyper-ssh-image-paste"`。在 `config.profiles` 中创建专用 profile。下面是应追加到数组中的一项，`shell` 请改成客户端 OpenSSH 的实际路径。
-
-```json
-{
-  "name": "Remote Codex",
-  "config": {
-    "shell": "/usr/bin/ssh",
-    "shellArgs": ["-t", "devbox"]
-  }
-}
-```
-
-4. 先在本地连接一次确认 SSH 主机密钥，再确认 `ssh -o BatchMode=yes devbox true` 成功。重启 Hyper，打开专用 profile，运行远程 `codex`，聚焦对话输入框后粘贴截图。
-
-## 行为与限制
-
-- 上传使用 profile 映射中的 SSH 目标。让两个配置中的 Host 保持一致。在专用 profile 内二次 SSH，或让 Codex 运行在文件系统隔离的容器里时，需确保上传目标与 Codex 所见路径一致。
-- 只在已映射的 profile、已聚焦的活动窗格和 bracketed paste 开启时接管图片。纯文本继续由 Hyper 粘贴。单张 PNG 上限 20 MiB。
-- 需要客户端 OpenSSH 和远程 POSIX 工具。远程图片保留在 `/tmp/hyper-image.*/image.png`，使用完后可删除对应目录。上传期间切走窗格时，插件通过桌面通知显示路径。
-- 如果 Codex 只显示纯文本路径，可以先手动粘贴一条服务器上的现有 PNG 绝对路径来检查该版本是否支持识别图片附件。
+- Hyper 在本地终端环境的 PATH 中加入插件自带的 SSH 包装脚本。新启动的交互式 SSH 会创建每连接独有的 OpenSSH 控制套接字。插件根据发起粘贴的窗格及其前台进程选择套接字，复用已认证的连接上传。可以同时在不同窗格连接不同主机。
+- 如果插件找不到连接，在 **Mac 本地的 Hyper 普通窗口**运行 `command -v ssh`，结果应以 `hyper-ssh-image-paste/bin/ssh` 结尾。如果 shell 启动脚本重置 PATH 或覆盖了 `ssh`，需让插件路径优先。直接调用 `/usr/bin/ssh`、使用显式禁用复用的连接，以及打开插件前建立的连接，会绕过这套机制。
+- 支持从 Mac 直接连接目标，或用 `ssh -J` 通过跳板连接目标。在已登录的远程 shell 里再运行一次 SSH 时，上传仍使用 Mac 建立的那个连接。
+- 远端需允许 SSH 执行命令，并提供 `sh`、`mktemp` 和 `cat`。上传使用 20 MiB 以内的 PNG，文件保存在远端的私有 `/tmp/hyper-image.*/` 目录，使用完可删除。
+- 应用需启用 bracketed paste。客户端是否自动转成图片附件取决于版本。若仅出现路径，可把该路径作为图片引用交给能读取同一文件系统的客户端。
 
 ## 许可证
 
-本项目使用 [MIT 许可证](LICENSE)。
+[MIT](LICENSE)

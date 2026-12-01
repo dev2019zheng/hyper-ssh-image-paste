@@ -1,0 +1,13 @@
+#!/bin/bash
+# Only interactive SSH launched from a Hyper shell needs a control socket.
+if [[ ! -t 0 || ! -t 1 ]]; then
+  exec /usr/bin/ssh "$@"
+fi
+
+socket_dir="/tmp/hyper-image-$UID"
+(umask 077; mkdir "$socket_dir") 2>/dev/null || true
+if [[ -d "$socket_dir" && ! -L "$socket_dir" && -O "$socket_dir" ]] &&
+   [[ "$(stat -f %Lp "$socket_dir" 2>/dev/null)" == 700 ]]; then
+  exec /usr/bin/ssh -o ControlMaster=auto -o ControlPersist=no -S "$socket_dir/$$" "$@"
+fi
+exec /usr/bin/ssh "$@"
